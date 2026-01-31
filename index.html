@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Green Vault</title>
+    <style>
+        :root { --green: #00FF41; --dark-green: #003300; }
+        body {
+            background-color: #000; color: var(--green);
+            font-family: 'Courier New', monospace; margin: 0;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+
+        /* Lock Screen */
+        #lock-screen { text-align: center; }
+        input[type="password"] {
+            background: #000; border: 2px solid var(--green); color: var(--green);
+            padding: 12px; font-size: 22px; text-align: center; border-radius: 5px; outline: none;
+        }
+
+        /* Main Dashboard */
+        #main-content {
+            display: none; width: 100%; height: 100vh;
+            overflow-y: auto; padding: 20px; box-sizing: border-box;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .section {
+            border: 1px solid var(--green); margin-bottom: 25px;
+            padding: 20px; border-radius: 10px; background: rgba(0, 20, 0, 0.8);
+        }
+
+        h2 { border-bottom: 1px solid var(--green); padding-bottom: 5px; text-transform: uppercase; }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px; margin-top: 15px;
+        }
+
+        .card { 
+            border: 1px solid var(--green); padding: 8px; text-align: center; 
+            background: #000; border-radius: 5px; overflow: hidden;
+        }
+
+        img, video { width: 100%; border-radius: 3px; max-height: 150px; object-fit: cover; }
+        
+        .file-icon { font-size: 40px; display: block; margin-bottom: 10px; }
+
+        button {
+            background: var(--green); color: #000; border: none;
+            padding: 10px 15px; cursor: pointer; font-weight: bold;
+            border-radius: 4px; transition: 0.3s;
+        }
+
+        button:hover { background: #fff; }
+        .del-btn { background: #ff4444; color: white; font-size: 10px; margin-top: 5px; width: 100%; }
+
+        .upload-area { text-align: center; border: 2px dashed var(--green); padding: 20px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen">
+        <h1 style="letter-spacing: 8px;">SYSTEM LOCKED</h1>
+        <input type="password" id="pinInput" placeholder="ENTER 4-DIGIT PIN" maxlength="4">
+        <br><br>
+        <button onclick="checkPin()">INITIALIZE ACCESS</button>
+    </div>
+
+    <div id="main-content">
+        <div class="container">
+            <h1 style="text-align: center; text-shadow: 0 0 10px var(--green);">SECURE DATA ARCHIVE</h1>
+            
+            <div class="upload-area">
+                <h3>📤 ADD TO VAULT (Photos, Videos, PDF, Files)</h3>
+                <input type="file" id="filePicker" multiple style="color: var(--green);">
+            </div>
+
+            <div class="section">
+                <h2>🖼️ Photos & Videos</h2>
+                <div class="grid" id="media-gallery"></div>
+            </div>
+
+            <div class="section">
+                <h2>📄 Documents & Folders</h2>
+                <div class="grid" id="file-gallery"></div>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 50px;">
+                <button onclick="logout()">LOCK SYSTEM</button>
+                <button onclick="clearAll()" style="background: red; color: white;">WIPE ALL DATA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pinInput = document.getElementById('pinInput');
+        const mediaGallery = document.getElementById('media-gallery');
+        const fileGallery = document.getElementById('file-gallery');
+
+        // Check PIN
+        function checkPin() {
+            if (pinInput.value === "4557") {
+                document.getElementById('lock-screen').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                loadAllData();
+            } else {
+                alert("ACCESS DENIED: WRONG PIN");
+                pinInput.value = '';
+            }
+        }
+
+        // Handle File Selection
+        document.getElementById('filePicker').addEventListener('change', function() {
+            const files = this.files;
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        type: file.type,
+                        content: e.target.result
+                    };
+                    saveToStorage(data);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function saveToStorage(item) {
+            let vault = JSON.parse(localStorage.getItem('megaVault') || '[]');
+            vault.push(item);
+            localStorage.setItem('megaVault', JSON.stringify(vault));
+            displayItem(item);
+        }
+
+        function loadAllData() {
+            mediaGallery.innerHTML = '';
+            fileGallery.innerHTML = '';
+            let vault = JSON.parse(localStorage.getItem('megaVault') || '[]');
+            vault.forEach(item => displayItem(item));
+        }
+
+        function displayItem(item) {
+            const div = document.createElement('div');
+            div.className = 'card';
+            
+            let htmlContent = "";
+            if (item.type.startsWith('image/')) {
+                htmlContent = `<img src="${item.content}">`;
+            } else if (item.type.startsWith('video/')) {
+                htmlContent = `<video controls src="${item.content}"></video>`;
+            } else {
+                htmlContent = `<span class="file-icon">📁</span>`;
+            }
+
+            div.innerHTML = `
+                ${htmlContent}
+                <div style="font-size:10px; margin: 5px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.name}</div>
+                <a href="${item.content}" download="${item.name}"><button style="font-size:10px; padding:3px; width:100%">DOWNLOAD</button></a>
+                <button class="del-btn" onclick="deleteItem('${item.id}')">DELETE</button>
+            `;
+
+            if (item.type.startsWith('image/') || item.type.startsWith('video/')) {
+                mediaGallery.appendChild(div);
+            } else {
+                fileGallery.appendChild(div);
+            }
+        }
+
+        function deleteItem(id) {
+            let vault = JSON.parse(localStorage.getItem('megaVault') || '[]');
+            vault = vault.filter(i => i.id != id);
+            localStorage.setItem('megaVault', JSON.stringify(vault));
+            loadAllData();
+        }
+
+        function clearAll() {
+            if(confirm("Kya aap saara data delete karna chahte hain?")) {
+                localStorage.removeItem('megaVault');
+                loadAllData();
+            }
+        }
+
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>
